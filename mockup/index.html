@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prumo — protótipo</title>
+<meta name="claude:search" content="Protótipo de uma plataforma de inteligência para licitações de obras públicas, com dados fictícios. Lista editais com valor estimado, prazo em dias úteis, margem contra o SINAPI e nota do órgão, com filtros por estado, tipo de obra e valor. Uma segunda aba ajuda a planejar um novo tipo de obra: compara as exigências típicas com o perfil da empresa e sugere consórcio ou uma obra de entrada.">
+
+<style>
+  :root {
+    --navy: #1b2a3a; --navy-2: #24384d; --bg: #f3f5f8; --card: #fff;
+    --text: #1d2733; --muted: #5d6b7a; --line: #e2e7ee;
+    --accent: #c46a00; --good: #1f7a4d; --warn: #b07800; --bad: #b3261e;
+    --chip: #eef2f7; --focus: #2f6fd6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  .demo-banner { background: #fff4d6; color: #6b4b00; text-align: center; padding: 6px 12px; font-size: 13px; border-bottom: 1px solid #f0dca0; }
+  header { background: var(--navy); color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 32px; height: 56px; }
+  .logo { font-weight: 700; font-size: 20px; letter-spacing: .5px; }
+  .logo small { font-weight: 400; font-size: 12px; opacity: .7; margin-left: 6px; }
+  nav button { background: none; border: 0; color: #c9d4e0; font-size: 14px; padding: 18px 4px; margin-right: 18px; cursor: pointer; border-bottom: 3px solid transparent; }
+  nav button.active { color: #fff; border-bottom-color: #f0a030; }
+  main { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: 260px 1fr; gap: 20px; }
+  aside { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; align-self: start; position: sticky; top: 12px; }
+  aside h3 { margin: 0 0 12px; font-size: 15px; }
+  .f { margin-bottom: 14px; }
+  .f label.t { display: block; font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+  .f select, .f input[type=number] { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+  .row2 { display: flex; gap: 6px; }
+  .checks label { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 4px 0; }
+  .summary { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--muted); }
+  .cards { display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; grid-template-columns: 1fr 190px; gap: 16px; cursor: pointer; transition: box-shadow .15s; }
+  .card:hover { box-shadow: 0 2px 10px rgba(20,40,70,.10); }
+  .card:focus-visible { outline: 2px solid var(--focus); }
+  .obj { font-weight: 600; line-height: 1.35; margin-bottom: 6px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--chip); border-radius: 12px; padding: 2px 9px; font-size: 12px; }
+  .chip.good { background: #e3f3ea; color: var(--good); }
+  .chip.warn { background: #fbf0d6; color: var(--warn); }
+  .chip.bad { background: #fbe4e2; color: var(--bad); }
+  .right { text-align: right; border-left: 1px solid var(--line); padding-left: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+  .valor { font-size: 20px; font-weight: 700; color: var(--accent); }
+  .valor-l { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .prazo { font-weight: 600; }
+  .prazo.urg { color: var(--bad); }
+  .score { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .score b { font-size: 18px; color: var(--text); }
+  .grade { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 4px; font-weight: 700; color: #fff; font-size: 12px; }
+  .gA { background: #1f7a4d; } .gB { background: #4c8f3a; } .gC { background: #b07800; } .gD { background: #c0561b; } .gE { background: #b3261e; }
+  /* drawer */
+  .overlay { position: fixed; inset: 0; background: rgba(15,25,40,.35); display: none; }
+  .overlay.open { display: block; }
+  .drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(720px, 100%); background: #fff; overflow-y: auto; padding: 22px 26px; box-shadow: -4px 0 20px rgba(0,0,0,.15); }
+  .drawer h2 { margin: 0 30px 4px 0; font-size: 18px; line-height: 1.3; }
+  .close { position: absolute; top: 14px; right: 16px; background: none; border: 0; font-size: 24px; cursor: pointer; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+  .kpi { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+  .kpi .l { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .kpi .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  section.blk { margin-top: 20px; }
+  section.blk h3 { font-size: 14px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .check { list-style: none; padding: 0; margin: 0; }
+  .check li { padding: 5px 0; }
+  .ok::before { content: "✔ "; color: var(--good); font-weight: 700; }
+  .no::before { content: "✖ "; color: var(--bad); font-weight: 700; }
+  .note { background: #f0f5fc; border-left: 3px solid var(--focus); padding: 10px 12px; border-radius: 4px; margin-top: 10px; line-height: 1.45; }
+  .tip-head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 4px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color: var(--muted); margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .hidden { display: none; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px; }
+  @media (max-width: 900px) { .layout, .two { grid-template-columns: 1fr; } aside { position: static; } .card { grid-template-columns: 1fr; } .right { border-left: 0; padding-left: 0; text-align: left; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="demo-banner">Protótipo para validação — <b>todos os dados (empresas, valores, notas de órgãos) são fictícios</b>.</div>
+<header>
+  <div class="logo">Prumo<small>inteligência para licitações de obras · Nordeste · nome provisório</small></div>
+  <nav>
+    <button class="active" data-view="editais">Editais abertos</button>
+    <button data-view="tipologia">Planejar novo tipo de obra</button>
+  </nav>
+</header>
+
+<main>
+  <!-- VIEW: EDITAIS -->
+  <div id="view-editais" class="layout">
+    <aside>
+      <h3>Filtros</h3>
+      <div class="f"><label class="t">Estado</label>
+        <div class="checks" id="f-uf"></div></div>
+      <div class="f"><label class="t" for="f-tipo">Tipo de obra</label>
+        <select id="f-tipo"><option value="">Todos</option></select></div>
+      <div class="f"><label class="t">Valor estimado (R$ mil)</label>
+        <div class="row2"><input type="number" id="f-vmin" placeholder="mín"><input type="number" id="f-vmax" placeholder="máx"></div></div>
+      <div class="f"><label class="t" for="f-orgao">Nota mínima do órgão (pagador)</label>
+        <select id="f-orgao"><option value="">Qualquer</option><option value="A">A</option><option value="B">B ou melhor</option><option value="C">C ou melhor</option></select></div>
+      <div class="f"><label class="t" for="f-margem">Margem mín. vs SINAPI</label>
+        <select id="f-margem"><option value="">Qualquer</option><option value="0">Acima do SINAPI (≥ 0%)</option><option value="-5">Até 5% abaixo</option></select></div>
+      <div class="f"><label class="t" for="f-prazo">Prazo mínimo (dias úteis)</label>
+        <input type="number" id="f-prazo" placeholder="ex.: 5"></div>
+      <div class="f checks"><label><input type="checkbox" id="f-seguro"> Sem seguro garantia</label></div>
+      <div class="f"><label class="t" for="f-ord">Ordenar por</label>
+        <select id="f-ord"><option value="score">Nota da licitação</option><option value="prazo">Prazo (mais urgente)</option><option value="valor">Maior valor</option></select></div>
+    </aside>
+    <div>
+      <div class="summary"><span id="count"></span><span>Atualizado hoje · fontes: PNCP, SINAPI, TCEs (simulado)</span></div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </div>
+
+  <!-- VIEW: TIPOLOGIA -->
+  <div id="view-tipologia" class="hidden">
+    <div class="panel">
+      <div class="tip-head">
+        <div><h2>Quero começar a disputar: <span id="tip-title"></span></h2>
+          <p class="sub">Compara o que esse tipo de obra costuma exigir com o perfil da sua empresa e mostra os caminhos.</p></div>
+        <div style="display:flex;gap:10px">
+          <div><label class="t" for="tip-sel" style="font-size:12px;color:var(--muted)">Tipo de obra </label>
+            <select id="tip-sel"></select></div>
+          <div><label class="t" for="tip-reg" style="font-size:12px;color:var(--muted)">Região </label>
+            <select id="tip-reg"><option>Nordeste</option><option disabled>Brasil (em breve)</option></select></div>
+        </div>
+      </div>
+    </div>
+    <div class="two">
+      <div class="panel"><section class="blk" style="margin:0"><h3>1. Perfil da sua empresa</h3>
+        <div class="f"><label class="t" for="p-cap">Capital social / patrimônio líquido (R$ mil)</label><input type="number" id="p-cap" value="900"></div>
+        <div class="checks" id="p-checks" style="display:grid;gap:4px"></div>
+        <p class="meta" style="margin-top:10px">No produto real, isso vem preenchido a partir das obras que a empresa já ganhou (dados públicos).</p></section></div>
+      <div class="panel"><section class="blk" style="margin:0"><h3>2. O que costuma ser exigido</h3>
+        <ul class="check" id="plan-req"></ul><div class="note" id="plan-res"></div></section></div>
+    </div>
+    <div class="two">
+      <div class="panel"><section class="blk" style="margin:0"><h3>3. Caminhos se faltar algo</h3>
+        <p style="margin:0 0 6px"><b>Consórcio</b>: os atestados das empresas se somam. Empresas da região que já têm esse atestado:</p>
+        <table id="plan-parc"></table>
+        <div class="note" id="plan-entrada"></div></section></div>
+      <div class="panel"><section class="blk" style="margin:0"><h3>4. Como é esse mercado (2026)</h3>
+        <div class="kpis" id="tip-kpis" style="grid-template-columns:repeat(2,1fr);margin-top:0"></div>
+        <table id="tip-win"></table></section></div>
+    </div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay"><div class="drawer" role="dialog" aria-modal="true" id="drawer"></div></div>
+<footer>Prumo · protótipo de validação · dados fictícios</footer>
+
+<script>
+const TODAY = new Date(2026, 11, 9);
+const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+function diasUteis(fim) {
+  let d = new Date(TODAY), n = 0;
+  while (d < fim) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w !== 0 && w !== 6) n++; }
+  return n;
+}
+const GRADE_ORDER = "ABCDE";
+
+const ORGAOS = {
+  "pm-arapiraca":   { nome: "Prefeitura Municipal de Arapiraca", uf: "AL", nota: "B", diasPag: 38, aditivos: 22, cancel: 6 },
+  "pm-penedo":      { nome: "Prefeitura Municipal de Penedo", uf: "AL", nota: "D", diasPag: 97, aditivos: 41, cancel: 14 },
+  "pm-palmeira":    { nome: "Prefeitura Municipal de Palmeira dos Índios", uf: "AL", nota: "C", diasPag: 61, aditivos: 30, cancel: 9 },
+  "pm-caruaru":     { nome: "Prefeitura Municipal de Caruaru", uf: "PE", nota: "A", diasPag: 24, aditivos: 15, cancel: 4 },
+  "pm-petrolina":   { nome: "Prefeitura Municipal de Petrolina", uf: "PE", nota: "B", diasPag: 35, aditivos: 19, cancel: 5 },
+  "pm-garanhuns":   { nome: "Prefeitura Municipal de Garanhuns", uf: "PE", nota: "C", diasPag: 58, aditivos: 27, cancel: 11 },
+  "es-saude-pe":    { nome: "Secretaria Estadual de Saúde (exemplo)", uf: "PE", nota: "B", diasPag: 42, aditivos: 33, cancel: 7 },
+  "pm-campina":     { nome: "Prefeitura Municipal de Campina Grande", uf: "PB", nota: "B", diasPag: 40, aditivos: 21, cancel: 6 },
+  "pm-patos":       { nome: "Prefeitura Municipal de Patos", uf: "PB", nota: "D", diasPag: 88, aditivos: 37, cancel: 12 },
+  "pm-sousa":       { nome: "Prefeitura Municipal de Sousa", uf: "PB", nota: "C", diasPag: 55, aditivos: 25, cancel: 10 },
+};
+
+const EDITAIS = [
+  { id: 1, obj: "Construção de Unidade Básica de Saúde Porte II no bairro Planalto", tipo: "Hospital / UBS", cidade: "Arapiraca", orgao: "pm-arapiraca", valor: 2380000, abertura: new Date(2026,11,22), margem: -2.1, seguro: true, score: 78, modalidade: "Concorrência eletrônica", area: "1.050 m²", prazoExec: "12 meses" },
+  { id: 2, obj: "Reforma e ampliação do Hospital Regional — bloco cirúrgico", tipo: "Hospital / UBS", cidade: "Caruaru", orgao: "es-saude-pe", valor: 8740000, abertura: new Date(2027,0,19), margem: 1.4, seguro: true, score: 84, modalidade: "Concorrência eletrônica", area: "2.300 m²", prazoExec: "18 meses" },
+  { id: 3, obj: "Pavimentação em paralelepípedo e drenagem de 14 ruas do Distrito Industrial", tipo: "Pavimentação / drenagem", cidade: "Campina Grande", orgao: "pm-campina", valor: 3125000, abertura: new Date(2026,11,18), margem: -0.8, seguro: false, score: 71, modalidade: "Concorrência eletrônica", area: "21.400 m²", prazoExec: "8 meses" },
+  { id: 4, obj: "Reforma e revitalização da praça central e entorno", tipo: "Praça / urbanização", cidade: "Penedo", orgao: "pm-penedo", valor: 1744980, abertura: new Date(2026,11,22), margem: -11.6, seguro: true, score: 34, modalidade: "Concorrência eletrônica", area: "4.800 m²", prazoExec: "6 meses" },
+  { id: 5, obj: "Construção de escola de ensino fundamental com 12 salas", tipo: "Escola / creche", cidade: "Petrolina", orgao: "pm-petrolina", valor: 6210000, abertura: new Date(2027,0,12), margem: 0.6, seguro: true, score: 80, modalidade: "Concorrência eletrônica", area: "2.900 m²", prazoExec: "14 meses" },
+  { id: 6, obj: "Pavimentação asfáltica (CBUQ) de vias urbanas — lote 2", tipo: "Pavimentação / drenagem", cidade: "Patos", orgao: "pm-patos", valor: 4480000, abertura: new Date(2026,11,15), margem: -7.9, seguro: false, score: 39, modalidade: "Concorrência eletrônica", area: "38.000 m²", prazoExec: "10 meses" },
+  { id: 7, obj: "Construção de creche Tipo 1 (padrão FNDE)", tipo: "Escola / creche", cidade: "Garanhuns", orgao: "pm-garanhuns", valor: 3960000, abertura: new Date(2026,11,29), margem: -3.2, seguro: true, score: 58, modalidade: "Concorrência eletrônica", area: "1.500 m²", prazoExec: "12 meses" },
+  { id: 8, obj: "Requalificação urbana da orla do açude — calçadão e iluminação", tipo: "Praça / urbanização", cidade: "Sousa", orgao: "pm-sousa", valor: 2215000, abertura: new Date(2027,0,8), margem: -1.5, seguro: false, score: 62, modalidade: "Concorrência eletrônica", area: "6.200 m²", prazoExec: "8 meses" },
+  { id: 9, obj: "Ampliação de Unidade de Pronto Atendimento (UPA 24h)", tipo: "Hospital / UBS", cidade: "Palmeira dos Índios", orgao: "pm-palmeira", valor: 3390000, abertura: new Date(2027,0,5), margem: -4.4, seguro: true, score: 55, modalidade: "Concorrência eletrônica", area: "900 m²", prazoExec: "10 meses" },
+  { id: 10, obj: "Drenagem e pavimentação do Loteamento Novo Horizonte", tipo: "Pavimentação / drenagem", cidade: "Caruaru", orgao: "pm-caruaru", valor: 5120000, abertura: new Date(2027,0,14), margem: 2.3, seguro: true, score: 88, modalidade: "Concorrência eletrônica", area: "29.000 m²", prazoExec: "12 meses" },
+];
+
+// sua empresa (perfil fictício) para o "o que você precisa ter"
+const MINHA_EMPRESA = { capital: 900000, atestados: ["Pavimentação", "Edificação escolar", "Drenagem"], uf: ["AL", "PE"] };
+
+const TIPOLOGIAS = {
+  "Hospital / UBS": {
+    kpis: { lic: 37, valor: 142600000, desc: 9.4, inab: 31 },
+    vencedores: [
+      ["Construtora Alfa Engenharia", 5, 31200000, 8.7, "PE, PB"],
+      ["Beta Construções Ltda", 4, 18900000, 11.2, "AL, PE"],
+      ["Gama Obras e Serviços", 3, 22400000, 6.1, "PE"],
+      ["Delta Engenharia", 3, 9800000, 12.5, "PB"],
+      ["Outras 14 empresas", 22, 60300000, 9.0, "—"],
+    ],
+    inab: [["Atestado técnico insuficiente (área/quantitativo)", 44], ["Qualificação econômica (capital/índices)", 21], ["Documentação fiscal vencida", 17], ["Proposta inexequível (abaixo de 75%)", 11], ["Outros", 7]],
+    req: [["Atestado de edificação de saúde (≈ 50% da área licitada)", false], ["Capital social ou patrimônio líquido ≥ 10% do valor", true], ["Engenheiro civil com acervo técnico (CAT) em obra de saúde", false], ["Seguro garantia de participação (até 1%)", true], ["Índices contábeis (LG, SG, LC) ≥ 1,0", true]],
+    obras: [
+      ["UBS Porte II — Campina Grande/PB", "Construtora Alfa Engenharia", 2150000, 8.1, 7, 2, "1.000 m², 12 meses"],
+      ["Hospital Municipal — ampliação — Petrolina/PE", "Gama Obras e Serviços", 7420000, 5.4, 5, 1, "2.100 m², 18 meses"],
+      ["UPA 24h — Arapiraca/AL", "Beta Construções Ltda", 3080000, 12.9, 9, 4, "950 m², 10 meses"],
+      ["Policlínica — Patos/PB", "Delta Engenharia", 2640000, 14.2, 6, 3, "780 m², 9 meses"],
+    ],
+  },
+  "Pavimentação / drenagem": {
+    kpis: { lic: 112, valor: 389000000, desc: 12.8, inab: 24 },
+    vencedores: [["Épsilon Pavimentação", 11, 52300000, 13.5, "PB"], ["Construtora Alfa Engenharia", 8, 41000000, 10.2, "PE, PB"], ["Zeta Terraplenagem", 7, 33800000, 15.1, "AL"], ["Outras 31 empresas", 86, 261900000, 12.6, "—"]],
+    inab: [["Atestado técnico insuficiente", 38], ["Qualificação econômica", 26], ["Documentação fiscal", 20], ["Proposta inexequível", 10], ["Outros", 6]],
+    req: [["Atestado de pavimentação (≈ 50% do quantitativo principal)", true], ["Capital social ≥ 10% do valor", true], ["Engenheiro com CAT em pavimentação", true], ["Usina de asfalto própria ou contrato (CBUQ)", false]],
+    obras: [["Paralelepípedo e drenagem — João Pessoa/PB", "Épsilon Pavimentação", 2980000, 14.0, 11, 3, "19.000 m², 8 meses"], ["CBUQ vias urbanas — Caruaru/PE", "Construtora Alfa Engenharia", 6150000, 9.8, 8, 2, "45.000 m², 12 meses"]],
+  },
+  "Escola / creche": {
+    kpis: { lic: 58, valor: 201500000, desc: 7.9, inab: 28 },
+    vencedores: [["Beta Construções Ltda", 6, 27400000, 7.2, "AL, PE"], ["Eta Edificações", 5, 23900000, 8.8, "PE"], ["Outras 22 empresas", 47, 150200000, 7.9, "—"]],
+    inab: [["Atestado técnico insuficiente", 41], ["Qualificação econômica", 23], ["Documentação fiscal", 19], ["Outros", 17]],
+    req: [["Atestado de edificação escolar", true], ["Capital social ≥ 10% do valor", true], ["Engenheiro com CAT em edificação", true]],
+    obras: [["Creche Tipo 1 FNDE — Garanhuns/PE", "Eta Edificações", 3720000, 6.5, 6, 2, "1.500 m², 12 meses"]],
+  },
+  "Praça / urbanização": {
+    kpis: { lic: 74, valor: 118200000, desc: 10.6, inab: 22 },
+    vencedores: [["Teta Urbanismo", 7, 14800000, 11.9, "AL"], ["Outras 29 empresas", 67, 103400000, 10.4, "—"]],
+    inab: [["Documentação fiscal", 33], ["Atestado técnico insuficiente", 30], ["Qualificação econômica", 22], ["Outros", 15]],
+    req: [["Atestado de urbanização/paisagismo", false], ["Capital social ≥ 10% do valor", true]],
+    obras: [["Revitalização de praça — Barra de São Miguel/AL", "Teta Urbanismo", 1530000, 12.3, 5, 1, "3.900 m², 6 meses"]],
+  },
+};
+
+// ---------- EDITAIS VIEW ----------
+const ufs = ["AL", "PE", "PB"];
+document.getElementById("f-uf").innerHTML = ufs.map(u => `<label><input type="checkbox" value="${u}" checked> ${u}</label>`).join("");
+const tipos = [...new Set(EDITAIS.map(e => e.tipo))];
+document.getElementById("f-tipo").innerHTML += tipos.map(t => `<option>${t}</option>`).join("");
+
+function margemChip(m) {
+  const cls = m >= 0 ? "good" : m >= -5 ? "warn" : "bad";
+  const txt = m >= 0 ? `+${m.toFixed(1)}% vs SINAPI` : `${m.toFixed(1)}% vs SINAPI`;
+  return `<span class="chip ${cls}" title="Preço do edital comparado ao SINAPI do mês/UF, com BDI">${txt}</span>`;
+}
+
+function render() {
+  const sel = [...document.querySelectorAll("#f-uf input:checked")].map(i => i.value);
+  const tipo = document.getElementById("f-tipo").value;
+  const vmin = +document.getElementById("f-vmin").value * 1000 || 0;
+  const vmax = +document.getElementById("f-vmax").value * 1000 || Infinity;
+  const og = document.getElementById("f-orgao").value;
+  const mg = document.getElementById("f-margem").value;
+  const pz = +document.getElementById("f-prazo").value || 0;
+  const semSeguro = document.getElementById("f-seguro").checked;
+  const ord = document.getElementById("f-ord").value;
+
+  let list = EDITAIS.filter(e => {
+    const o = ORGAOS[e.orgao];
+    return sel.includes(o.uf) && (!tipo || e.tipo === tipo) && e.valor >= vmin && e.valor <= vmax
+      && (!og || GRADE_ORDER.indexOf(o.nota) <= GRADE_ORDER.indexOf(og))
+      && (mg === "" || e.margem >= +mg) && diasUteis(e.abertura) >= pz && (!semSeguro || !e.seguro);
+  });
+  list.sort((a, b) => ord === "valor" ? b.valor - a.valor : ord === "prazo" ? a.abertura - b.abertura : b.score - a.score);
+
+  document.getElementById("count").textContent = `${list.length} editais encontrados`;
+  document.getElementById("cards").innerHTML = list.map(e => {
+    const o = ORGAOS[e.orgao], du = diasUteis(e.abertura);
+    return `<div class="card" tabindex="0" data-id="${e.id}">
+      <div>
+        <div class="obj">${e.obj}</div>
+        <div class="meta">${e.cidade} - ${o.uf} · ${o.nome} · ${e.modalidade}</div>
+        <div class="chips">
+          <span class="chip">${e.tipo}</span>
+          ${margemChip(e.margem)}
+          <span class="chip"><span class="grade g${o.nota}" style="width:16px;height:16px;line-height:16px;font-size:10px">${o.nota}</span> pagador · ~${o.diasPag} dias</span>
+          ${e.seguro ? '<span class="chip">Exige seguro garantia</span>' : ''}
+        </div>
+      </div>
+      <div class="right">
+        <div><div class="valor-l">Valor estimado</div><div class="valor">${brl(e.valor)}</div></div>
+        <div class="prazo ${du <= 5 ? 'urg' : ''}">⏱ ${du} dias úteis · ${e.abertura.toLocaleDateString("pt-BR")}</div>
+        <div class="score">Nota da licitação <b>${e.score}</b>/100</div>
+      </div>
+    </div>`;
+  }).join("") || `<div class="panel">Nenhum edital com esses filtros.</div>`;
+}
+document.querySelectorAll("aside input, aside select").forEach(el => el.addEventListener("input", render));
+document.getElementById("cards").addEventListener("click", ev => { const c = ev.target.closest(".card"); if (c) openDrawer(+c.dataset.id); });
+document.getElementById("cards").addEventListener("keydown", ev => { if (ev.key === "Enter") { const c = ev.target.closest(".card"); if (c) openDrawer(+c.dataset.id); } });
+
+// ---------- DRAWER (detalhe do edital) ----------
+function openDrawer(id) {
+  const e = EDITAIS.find(x => x.id === id), o = ORGAOS[e.orgao], t = TIPOLOGIAS[e.tipo], du = diasUteis(e.abertura);
+  const capReq = e.valor * 0.10;
+  const temAtestado = MINHA_EMPRESA.atestados.some(a => e.tipo.toLowerCase().includes(a.toLowerCase().split(" ")[0]));
+  const reqs = [
+    [`Capital social ≥ ${brl(capReq)} (10% do valor)`, MINHA_EMPRESA.capital >= capReq],
+    [`Atestado em ${e.tipo.toLowerCase()} (≈ 50% de ${e.area})`, temAtestado],
+    ["Engenheiro com acervo técnico (CAT) compatível", temAtestado],
+    ...(e.seguro ? [["Seguro garantia de participação", true]] : []),
+  ];
+  const falta = reqs.filter(r => !r[1]).length;
+  document.getElementById("drawer").innerHTML = `
+    <button class="close" aria-label="Fechar">×</button>
+    <h2>${e.obj}</h2>
+    <div class="meta">${e.cidade} - ${o.uf} · ${o.nome}</div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Valor estimado</div><div class="v" style="color:var(--accent)">${brl(e.valor)}</div></div>
+      <div class="kpi"><div class="l">Prazo p/ proposta</div><div class="v">${du} dias úteis</div></div>
+      <div class="kpi"><div class="l">Margem vs SINAPI</div><div class="v" style="color:${e.margem >= 0 ? 'var(--good)' : e.margem >= -5 ? 'var(--warn)' : 'var(--bad)'}">${e.margem > 0 ? '+' : ''}${e.margem.toFixed(1)}%</div></div>
+      <div class="kpi"><div class="l">Nota da licitação</div><div class="v">${e.score}/100</div></div>
+    </div>
+    <div class="meta">Área: ${e.area} · Execução: ${e.prazoExec} · ${e.modalidade}</div>
+
+    <section class="blk"><h3>Resumo do edital (IA)</h3>
+      <div class="note">Obra de ${e.tipo.toLowerCase()} com ${e.area}, execução em ${e.prazoExec}. Critério: menor preço global.
+      Planilha com 214 itens, dos quais 9 são “parcelas de maior relevância” (≥ 4% do valor) — é sobre elas que os atestados serão exigidos.
+      ${e.margem < -5 ? "<b>Atenção:</b> concreto usinado e aço CA-50 estão orçados abaixo do SINAPI/" + o.uf + " — principal causa da margem negativa." : "Preços dos itens principais estão alinhados ao SINAPI/" + o.uf + "."}</div></section>
+
+    <section class="blk"><h3>O que você precisa ter</h3>
+      <ul class="check">${reqs.map(r => `<li class="${r[1] ? 'ok' : 'no'}">${r[0]}</li>`).join("")}</ul>
+      <div class="note">${falta === 0 ? "Sua empresa atende às exigências típicas desse tipo de edital." : `Faltam ${falta} requisito(s). <b>Opção:</b> disputar em consórcio com uma empresa que já tem atestado em ${e.tipo.toLowerCase()} — 6 empresas da região têm esse atestado.`}</div></section>
+
+    <section class="blk"><h3>O órgão — histórico como comprador</h3>
+      <table><tr><th>Indicador</th><th class="num">Valor</th></tr>
+        <tr><td>Nota como pagador</td><td class="num"><span class="grade g${o.nota}">${o.nota}</span></td></tr>
+        <tr><td>Tempo médio até o pagamento (fonte: TCE)</td><td class="num">${o.diasPag} dias</td></tr>
+        <tr><td>Contratos de obra com aditivo (últimos 24 meses)</td><td class="num">${o.aditivos}%</td></tr>
+        <tr><td>Licitações revogadas/canceladas</td><td class="num">${o.cancel}%</td></tr></table></section>
+
+    <section class="blk"><h3>Concorrência esperada</h3>
+      <table><tr><th>Empresa</th><th class="num">Vitórias em ${e.tipo}</th><th class="num">Desconto médio</th></tr>
+        ${t.vencedores.slice(0, 3).map(v => `<tr><td>${v[0]}</td><td class="num">${v[1]}</td><td class="num">${v[3].toFixed(1)}%</td></tr>`).join("")}</table>
+      <div class="note">Em obras parecidas na região, o desconto vencedor ficou entre <b>${(t.kpis.desc - 3).toFixed(0)}% e ${(t.kpis.desc + 3).toFixed(0)}%</b> sobre o valor estimado. ${t.kpis.inab}% das empresas foram inabilitadas, principalmente por atestado.</div></section>
+
+    <section class="blk"><h3>Obras parecidas já fechadas</h3>
+      <table><tr><th>Obra</th><th>Vencedor</th><th class="num">Valor</th><th class="num">Desconto</th></tr>
+        ${t.obras.map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td><td class="num">${brl(x[2])}</td><td class="num">${x[3].toFixed(1)}%</td></tr>`).join("")}</table></section>
+  `;
+  document.getElementById("overlay").classList.add("open");
+  document.querySelector(".close").focus();
+}
+function closeDrawer() { document.getElementById("overlay").classList.remove("open"); }
+document.getElementById("overlay").addEventListener("click", ev => { if (ev.target.id === "overlay" || ev.target.classList.contains("close")) closeDrawer(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeDrawer(); });
+
+// ---------- TIPOLOGIA VIEW ----------
+const tipSel = document.getElementById("tip-sel");
+tipSel.innerHTML = Object.keys(TIPOLOGIAS).map(t => `<option>${t}</option>`).join("");
+// perfil da empresa (o que ela já tem) e o "plano" de cada tipo de obra
+const PERFIL = [
+  ["at_saude", "Atestado em obra de saúde (hospital/UBS)", false],
+  ["cat_saude", "Engenheiro com CAT em obra de saúde", false],
+  ["at_pav", "Atestado em pavimentação", true],
+  ["cat_pav", "Engenheiro com CAT em pavimentação", true],
+  ["usina", "Usina de asfalto própria ou contratada", false],
+  ["at_escola", "Atestado em edificação escolar", true],
+  ["at_urb", "Atestado em urbanização/paisagismo", false],
+  ["indices", "Índices contábeis (LG, SG, LC) ≥ 1,0", true],
+];
+const PLANO = {
+  "Hospital / UBS": { valorTipico: 3400000, req: [["Atestado em obra de saúde (~50% da área, em média 1.000 m²)", "at_saude"], ["Engenheiro com CAT em obra de saúde", "cat_saude"], ["Capital ≥ 10% do valor típico", "cap"], ["Índices contábeis ≥ 1,0", "indices"]],
+    parceiros: [["Construtora Alfa Engenharia", "PE, PB", 5], ["Gama Obras e Serviços", "PE", 3], ["Delta Engenharia", "PB", 3]],
+    entrada: "Porta de entrada: <b>UBS Porte I ou reforma de unidade de saúde</b> costumam exigir atestado de ~250 m². Uma obra dessas já gera o atestado para disputar as maiores." },
+  "Pavimentação / drenagem": { valorTipico: 3500000, req: [["Atestado em pavimentação (~50% do quantitativo principal)", "at_pav"], ["Engenheiro com CAT em pavimentação", "cat_pav"], ["Usina de asfalto (para CBUQ)", "usina"], ["Capital ≥ 10% do valor típico", "cap"]],
+    parceiros: [["Épsilon Pavimentação", "PB", 11], ["Zeta Terraplenagem", "AL", 7]],
+    entrada: "Porta de entrada: <b>paralelepípedo e drenagem</b> não exigem usina de asfalto." },
+  "Escola / creche": { valorTipico: 3500000, req: [["Atestado em edificação escolar", "at_escola"], ["Capital ≥ 10% do valor típico", "cap"], ["Índices contábeis ≥ 1,0", "indices"]],
+    parceiros: [["Beta Construções Ltda", "AL, PE", 6], ["Eta Edificações", "PE", 5]],
+    entrada: "Porta de entrada: <b>creches padrão FNDE</b> têm projeto padronizado e exigências previsíveis." },
+  "Praça / urbanização": { valorTipico: 1600000, req: [["Atestado em urbanização/paisagismo", "at_urb"], ["Capital ≥ 10% do valor típico", "cap"]],
+    parceiros: [["Teta Urbanismo", "AL", 7]],
+    entrada: "Porta de entrada: <b>reformas de praça</b> pequenas costumam aceitar atestado de edificação comum." },
+};
+document.getElementById("p-checks").innerHTML = PERFIL.map(p => `<label><input type="checkbox" data-k="${p[0]}" ${p[2] ? "checked" : ""}> ${p[1]}</label>`).join("");
+
+function renderTip() {
+  const name = tipSel.value, t = TIPOLOGIAS[name], p = PLANO[name];
+  const tem = Object.fromEntries([...document.querySelectorAll("#p-checks input")].map(i => [i.dataset.k, i.checked]));
+  const cap = (+document.getElementById("p-cap").value || 0) * 1000;
+  tem.cap = cap >= p.valorTipico * 0.10;
+  document.getElementById("tip-title").textContent = name;
+  const itens = p.req.map(r => ({ txt: r[1] === "cap" ? `Capital ≥ ${brl(p.valorTipico * 0.10)} (10% de uma obra típica de ${brl(p.valorTipico)})` : r[0], ok: tem[r[1]] }));
+  document.getElementById("plan-req").innerHTML = itens.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.txt} <span class="meta">${i.ok ? '— você tem' : '— falta'}</span></li>`).join("");
+  const falta = itens.filter(i => !i.ok).length;
+  document.getElementById("plan-res").innerHTML = falta === 0
+    ? "<b>Você já pode disputar esse tipo de obra.</b> Veja na aba “Editais abertos” os que estão com prazo."
+    : `<b>Faltam ${falta} de ${itens.length} requisitos.</b> ${t.kpis.inab}% das empresas que tentam esse tipo de obra são inabilitadas, a maioria por atestado.`;
+  document.getElementById("plan-parc").innerHTML = `<tr><th>Empresa</th><th>Atua em</th><th class="num">Obras desse tipo</th></tr>` +
+    p.parceiros.map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td><td class="num">${x[2]}</td></tr>`).join("");
+  document.getElementById("plan-entrada").innerHTML = p.entrada;
+  document.getElementById("tip-kpis").innerHTML = `
+    <div class="kpi"><div class="l">Licitações fechadas</div><div class="v">${t.kpis.lic}</div></div>
+    <div class="kpi"><div class="l">Valor típico de uma obra</div><div class="v">${brl(p.valorTipico)}</div></div>
+    <div class="kpi"><div class="l">Desconto que costuma vencer</div><div class="v">${t.kpis.desc.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="l">Empresas inabilitadas</div><div class="v">${t.kpis.inab}%</div></div>`;
+  document.getElementById("tip-win").innerHTML = `<tr><th>Quem mais ganha</th><th class="num">Vitórias</th><th class="num">Desc. médio</th></tr>` +
+    t.vencedores.slice(0, 3).map(v => `<tr><td>${v[0]}</td><td class="num">${v[1]}</td><td class="num">${v[3].toFixed(1)}%</td></tr>`).join("");
+}
+tipSel.addEventListener("input", renderTip);
+document.getElementById("p-cap").addEventListener("input", renderTip);
+document.getElementById("p-checks").addEventListener("input", renderTip);
+
+// ---------- NAV ----------
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.getElementById("view-editais").classList.toggle("hidden", b.dataset.view !== "editais");
+  document.getElementById("view-tipologia").classList.toggle("hidden", b.dataset.view !== "tipologia");
+}));
+
+render(); renderTip();
+</script>
+</body>
+</html>
