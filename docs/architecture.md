@@ -219,6 +219,7 @@ Folders are created when the phase that needs them starts.
 | Serving | Export to Postgres + FastAPI read API | Cheap always-on reads; decouples app from Databricks; typed API contract (Pydantic/OpenAPI) is a common data-engineering deliverable | Query Databricks SQL directly (cost/availability limits); Supabase auto REST (less code, less to show); Streamlit (generic UI, mockup not reused) |
 | AI | Claude with strict JSON outputs + caching + eval set | Unstructured PDFs are the core value; must be measurable and cheap | Regex/rules — brittle across thousands of formats |
 | Buyer evaluation | Measured facts + user-defined tolerance filter; private notes later | Acceptable payment delay differs per company; facts with sources are defensible | Single A–E grade (opinionated, hard to defend); public user reviews (cold start, retaliation fear, defamation risk) |
+| Code visibility | Public repository, no open-source license (all rights reserved); business-sensitive parts (score weights, tuned prompts, authenticated web app) move to a private repo if the product gains users | The portfolio needs the data platform visible; the defensible assets are accumulated data, validated AI extractions, user notes and customer relationships, which never live in the repo | Private repo (hides the portfolio); permissive license such as MIT (allows commercial reuse) |
 | Python env | `uv`, Python 3.12 | Reproducible lockfile; match Databricks runtime _(to verify version)_ | pip + requirements.txt |
 
 ## 9. Build phases

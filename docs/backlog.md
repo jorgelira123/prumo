@@ -26,6 +26,9 @@ Ideas and requests not yet scheduled. Items move into a build phase in [architec
 - [ ] Margin vs SINAPI **[user]**
 - [ ] "Plan a new type of work": requirements gap + consortium partner suggestions **[user]**
 - [ ] Verify whether the PNCP contracts API exposes amendments (termos aditivos) **[eng]**
+- [ ] Add "All rights reserved" notice to README (no open-source license) **[eng]**
+- [ ] If the product gains users: move score weights, tuned prompts and the authenticated web app to a private repo **[eng]**
+- [ ] Monetization options to evaluate: subscription; success fee verifiable via public PNCP results; referral commission on bid/performance bonds (seguro garantia) **[user]**
 - [ ] Decide business model (reference: competitor around R$ 2,000/year) **[user]**
 
 ## Maybe / v2
